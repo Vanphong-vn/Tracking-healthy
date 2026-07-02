@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Healthy Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --forest:#0F3D2E;
+  --forest-2:#155843;
+  --sage:#9FCBB4;
+  --sage-light:#E4F0E8;
+  --bg:#F5F7F3;
+  --card:#FFFFFF;
+  --coral:#FF7A59;
+  --coral-light:#FFE7DF;
+  --gold:#E0A458;
+  --ink:#1B2B24;
+  --ink-soft:#5C6B63;
+  --line:#E3E9E3;
+  --danger:#D64550;
+  --radius:18px;
+  --shadow: 0 6px 20px rgba(15,61,46,0.08);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  padding-bottom:88px;
+  min-height:100vh;
+}
+h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif; letter-spacing:-0.01em;}
+.app-header{
+  background:linear-gradient(160deg,var(--forest) 0%, var(--forest-2) 100%);
+  color:#fff;
+  padding:22px 20px 26px;
+  border-radius:0 0 28px 28px;
+  position:relative;
+  overflow:hidden;
+}
+.app-header::after{
+  content:"";
+  position:absolute; right:-40px; top:-40px;
+  width:160px;height:160px;border-radius:50%;
+  background:rgba(159,203,180,0.18);
+}
+.app-header .top-row{display:flex; justify-content:space-between; align-items:flex-start; position:relative; z-index:1;}
+.app-header h1{font-size:22px; margin:0 0 2px; font-weight:700;}
+.app-header .sub{font-size:13px; opacity:0.75; margin:0;}
+.header-stats{display:flex; gap:10px; margin-top:18px; position:relative; z-index:1;}
+.stat-pill{
+  background:rgba(255,255,255,0.1);
+  border:1px solid rgba(255,255,255,0.16);
+  border-radius:14px;
+  padding:10px 12px;
+  flex:1;
+  backdrop-filter:blur(4px);
+}
+.stat-pill .label{font-size:10.5px; opacity:0.7; text-transform:uppercase; letter-spacing:0.04em;}
+.stat-pill .val{font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:600; margin-top:2px;}
+
+main{padding:16px 16px 8px; max-width:520px; margin:0 auto;}
+.tabview{display:none;}
+.tabview.active{display:block; animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:var(--shadow);
+  margin-bottom:14px;
+  border:1px solid var(--line);
+}
+.card h2{font-size:15px; margin:0 0 12px; display:flex; align-items:center; gap:6px;}
+.card h3{font-size:13.5px; margin:0 0 8px; color:var(--ink-soft); font-weight:600;}
+
+.date-row{display:flex; align-items:center; gap:8px; margin-bottom:14px;}
+.date-row input[type=date]{
+  flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+  font-family:'Inter'; font-size:14px; background:#fafcfa;
+}
+.icon-btn{
+  width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+  background:#fafcfa; display:flex; align-items:center; justify-content:center; font-size:16px; cursor:pointer;
+}
+.icon-btn:active{transform:scale(0.94);}
+
+/* Ring row */
+.ring-row{display:flex; justify-content:space-between; gap:8px; margin-bottom:6px;}
+.ring-item{flex:1; display:flex; flex-direction:column; align-items:center;}
+.ring-item svg{width:64px;height:64px;}
+.ring-item .rlabel{font-size:11px; color:var(--ink-soft); margin-top:4px; font-weight:600;}
+.ring-item .rval{font-size:12px; font-weight:700; font-family:'Space Grotesk';}
+.ring-center-text{font-size:13px; font-weight:700; font-family:'Space Grotesk'; fill:var(--ink);}
+
+.kcal-hero{display:flex; align-items:center; gap:16px;}
+.kcal-hero .ring-big svg{width:104px;height:104px;}
+.kcal-hero .info{flex:1;}
+.kcal-hero .big-num{font-family:'Space Grotesk'; font-size:30px; font-weight:700; line-height:1;}
+.kcal-hero .big-num span{font-size:14px; font-weight:500; color:var(--ink-soft);}
+.kcal-hero .status{font-size:12.5px; margin-top:6px; padding:4px 9px; border-radius:20px; display:inline-block; font-weight:600;}
+.status.ok{background:var(--sage-light); color:var(--forest);}
+.status.over{background:var(--coral-light); color:var(--coral);}
+
+/* add food form */
+.form-row{display:flex; gap:8px; margin-bottom:10px;}
+select, input[type=text], input[type=number]{
+  width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--line);
+  font-family:'Inter'; font-size:14px; background:#fafcfa; color:var(--ink);
+}
+select:focus, input:focus{outline:2px solid var(--sage);}
+.qty-wrap{position:relative; width:110px;}
+.qty-wrap .unit{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:12px; color:var(--ink-soft);}
+.btn{
+  border:none; border-radius:12px; padding:11px 16px; font-weight:600; font-size:14px;
+  font-family:'Inter'; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.btn-primary{background:var(--forest); color:#fff; width:100%;}
+.btn-primary:active{transform:scale(0.98);}
+.btn-ghost{background:var(--sage-light); color:var(--forest);}
+.food-preview{font-size:12px; color:var(--ink-soft); margin:-2px 0 10px; min-height:16px;}
+
+.meal-item{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 0; border-bottom:1px solid var(--line);
+}
+.meal-item:last-child{border-bottom:none;}
+.meal-item .name{font-weight:600; font-size:13.5px;}
+.meal-item .macro{font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
+.meal-item .kcal{font-family:'Space Grotesk'; font-weight:700; font-size:14px; margin-right:10px; white-space:nowrap;}
+.del-btn{background:none; border:none; color:var(--danger); font-size:16px; cursor:pointer; padding:4px 6px;}
+.empty-state{text-align:center; padding:24px 10px; color:var(--ink-soft); font-size:13px;}
+
+/* macro bars */
+.macro-bar-row{margin-bottom:12px;}
+.macro-bar-row .mb-top{display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;}
+.macro-bar-row .mb-top .mname{font-weight:600;}
+.macro-bar-row .mb-top .mval{color:var(--ink-soft);}
+.bar-track{height:9px; background:var(--sage-light); border-radius:6px; overflow:hidden;}
+.bar-fill{height:100%; border-radius:6px; transition:width .4s ease;}
+.bar-fill.protein{background:var(--forest);}
+.bar-fill.carb{background:var(--gold);}
+.bar-fill.fat{background:var(--coral);}
+
+/* month table */
+.month-select-row{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+.month-select-row select{flex:1;}
+table.month-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+table.month-table th{
+  text-align:left; padding:8px 6px; color:var(--ink-soft); font-weight:600; font-size:11px;
+  text-transform:uppercase; letter-spacing:0.02em; border-bottom:1px solid var(--line);
+}
+table.month-table td{padding:8px 6px; border-bottom:1px solid var(--line);}
+table.month-table tr:last-child td{border-bottom:none;}
+.day-badge{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:26px;height:26px; border-radius:8px; background:var(--sage-light); color:var(--forest);
+  font-weight:700; font-size:11.5px;
+}
+.kcal-tag{font-weight:700; font-family:'Space Grotesk';}
+.kcal-tag.over{color:var(--coral);}
+.kcal-tag.under{color:var(--forest);}
+.chart-wrap{overflow-x:auto; padding-bottom:4px;}
+.chart-wrap svg{display:block;}
+
+.summary-strip{display:flex; gap:8px; margin-bottom:14px;}
+.summary-strip .mini{
+  flex:1; background:var(--sage-light); border-radius:12px; padding:10px; text-align:center;
+}
+.summary-strip .mini .n{font-family:'Space Grotesk'; font-weight:700; font-size:16px; color:var(--forest);}
+.summary-strip .mini .l{font-size:10px; color:var(--ink-soft); margin-top:2px; text-transform:uppercase;}
+
+/* advice */
+.macro-target-grid{display:flex; gap:8px; margin-bottom:4px;}
+.macro-target-grid .mt{flex:1; text-align:center; padding:12px 6px; border-radius:14px;}
+.macro-target-grid .mt.p{background:rgba(15,61,46,0.08);}
+.macro-target-grid .mt.c{background:rgba(224,164,88,0.14);}
+.macro-target-grid .mt.f{background:var(--coral-light);}
+.macro-target-grid .mt .n{font-family:'Space Grotesk'; font-weight:700; font-size:17px;}
+.macro-target-grid .mt .l{font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+
+.plan-tabs{display:flex; gap:6px; margin-bottom:12px; overflow-x:auto;}
+.plan-tab-btn{
+  flex:none; padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:#fff;
+  font-size:12.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; white-space:nowrap;
+}
+.plan-tab-btn.active{background:var(--forest); color:#fff; border-color:var(--forest);}
+.meal-block{margin-bottom:12px;}
+.meal-block .mb-title{font-size:12.5px; font-weight:700; color:var(--forest); margin-bottom:6px; display:flex; align-items:center; gap:5px;}
+.meal-block ul{list-style:none; margin:0; padding:0;}
+.meal-block li{
+  display:flex; justify-content:space-between; font-size:12.5px; padding:6px 0; border-bottom:1px dashed var(--line);
+}
+.meal-block li:last-child{border-bottom:none;}
+.plan-total-row{
+  display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px;
+  border-top:2px solid var(--forest);
+}
+.plan-total-row .t-kcal{font-family:'Space Grotesk'; font-weight:700; font-size:16px; color:var(--forest);}
+
+.tip-box{
+  background:var(--sage-light); border-radius:14px; padding:12px 14px; font-size:12.5px; color:var(--forest);
+  line-height:1.55; margin-top:6px;
+}
+.tip-box b{color:var(--forest);}
+
+/* body tab */
+.measure-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;}
+.measure-grid label{font-size:11.5px; color:var(--ink-soft); font-weight:600; display:block; margin-bottom:5px;}
+.trend-cards{display:flex; gap:8px; margin-bottom:14px; overflow-x:auto;}
+.trend-card{
+  flex:1; min-width:78px; background:var(--sage-light); border-radius:12px; padding:10px; text-align:center;
+}
+.trend-card .n{font-family:'Space Grotesk'; font-weight:700; font-size:15px; color:var(--forest);}
+.trend-card .l{font-size:10px; color:var(--ink-soft); margin-top:2px;}
+.trend-card .delta{font-size:10.5px; margin-top:3px; font-weight:600;}
+.delta.down{color:var(--forest);}
+.delta.up{color:var(--coral);}
+
+.record-item{
+  display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line);
+}
+.record-item:last-child{border-bottom:none;}
+.record-item .rleft .rdate{font-weight:700; font-size:13px;}
+.record-item .rleft .rvals{font-size:11.5px; color:var(--ink-soft); margin-top:3px;}
+.record-item .ractions{display:flex; gap:6px;}
+.record-item .ractions button{
+  border:none; background:var(--sage-light); color:var(--forest); border-radius:8px; width:30px;height:30px;
+  font-size:13px; cursor:pointer;
+}
+.record-item .ractions button.del{background:#FDEAE7; color:var(--danger);}
+
+/* bottom nav */
+.bottom-nav{
+  position:fixed; bottom:0; left:0; right:0; background:#fff;
+  border-top:1px solid var(--line); display:flex; padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  box-shadow:0 -4px 16px rgba(0,0,0,0.05); z-index:50;
+}
+.nav-btn{
+  flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
+  gap:3px; padding:8px 2px; color:var(--ink-soft); cursor:pointer; border-radius:12px;
+}
+.nav-btn .ic{font-size:19px;}
+.nav-btn .lb{font-size:10px; font-weight:600;}
+.nav-btn.active{color:var(--forest); background:var(--sage-light);}
+
+.toast{
+  position:fixed; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--forest); color:#fff; padding:10px 18px; border-radius:30px; font-size:13px;
+  font-weight:600; opacity:0; pointer-events:none; transition:all .3s ease; z-index:100; white-space:nowrap;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{height:0;width:0;}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="top-row">
+    <div>
+      <h1>🌿 Healthy Tracking</h1>
+      <p class="sub">Giảm mỡ · Tăng cơ · Body Recomposition</p>
+    </div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill"><div class="label">Cân nặng</div><div class="val" id="hdrWeight">51.1 kg</div></div>
+    <div class="stat-pill"><div class="label">Mục tiêu ngày</div><div class="val">1500 kcal</div></div>
+    <div class="stat-pill"><div class="label">Đạm/ngày</div><div class="val">~113 g</div></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- TAB 1: NHẬP LIỆU -->
+  <section class="tabview active" id="tab-input">
+    <div class="card">
+      <div class="date-row">
+        <button class="icon-btn" onclick="shiftDate(-1)">‹</button>
+        <input type="date" id="logDate">
+        <button class="icon-btn" onclick="shiftDate(1)">›</button>
+      </div>
+      <div class="kcal-hero">
+        <div class="ring-big" id="kcalRing"></div>
+        <div class="info">
+          <div class="big-num" id="kcalNum">0<span>/1500 kcal</span></div>
+          <div class="status ok" id="kcalStatus">Còn lại 1500 kcal</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Macro hôm nay</h2>
+      <div id="macroBars"></div>
+    </div>
+
+    <div class="card">
+      <h2>➕ Thêm món ăn</h2>
+      <div class="form-row">
+        <select id="foodSelect" onchange="updateFoodPreview()"></select>
+      </div>
+      <div class="form-row">
+        <div class="qty-wrap">
+          <input type="number" id="foodQty" placeholder="Khối lượng" value="100">
+          <span class="unit" id="foodUnit">g</span>
+        </div>
+        <button class="btn btn-primary" style="flex:1" onclick="addFoodEntry()">Thêm vào bữa</button>
+      </div>
+      <div class="food-preview" id="foodPreview"></div>
+    </div>
+
+    <div class="card">
+      <h2>🍽️ Các món đã ăn hôm nay</h2>
+      <div id="mealList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TỔNG HỢP THÁNG -->
+  <section class="tabview" id="tab-month">
+    <div class="card">
+      <div class="month-select-row">
+        <button class="icon-btn" onclick="shiftMonth(-1)">‹</button>
+        <select id="monthSelect" onchange="renderMonth()"></select>
+        <button class="icon-btn" onclick="shiftMonth(1)">›</button>
+      </div>
+      <div class="summary-strip">
+        <div class="mini"><div class="n" id="avgKcal">0</div><div class="l">TB kcal/ngày</div></div>
+        <div class="mini"><div class="n" id="daysLogged">0</div><div class="l">Ngày đã ghi</div></div>
+        <div class="mini"><div class="n" id="onTargetDays">0</div><div class="l">Ngày đạt mục tiêu</div></div>
+      </div>
+      <h3>Biểu đồ Kcal theo ngày</h3>
+      <div class="chart-wrap" id="monthChart"></div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Bảng chi tiết theo ngày</h2>
+      <table class="month-table" id="monthTable">
+        <thead><tr><th>Ngày</th><th>Kcal</th><th>Đạm</th><th>Carb</th><th>Béo</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: GỢI Ý THỰC ĐƠN -->
+  <section class="tabview" id="tab-advice">
+    <div class="card">
+      <h2>🎯 Tỉ lệ Macro khuyến nghị (51 kg · 1500 kcal)</h2>
+      <div class="macro-target-grid">
+        <div class="mt p"><div class="n">110-115g</div><div class="l">Protein</div></div>
+        <div class="mt c"><div class="n">145-155g</div><div class="l">Carb</div></div>
+        <div class="mt f"><div class="n">45-50g</div><div class="l">Fat</div></div>
+      </div>
+      <div class="tip-box">
+        <b>Nguyên tắc ưu tiên:</b> nếu một ngày không thể đạt đủ mọi chỉ số, hãy ưu tiên đủ <b>protein (110-115g)</b> và giữ tổng năng lượng ~1500 kcal trước, carb & fat có thể linh hoạt theo bữa ăn thực tế.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🍱 Thực đơn mẫu 1 ngày (~1500 kcal)</h2>
+      <div class="plan-tabs" id="planTabs"></div>
+      <div id="planContent"></div>
+    </div>
+
+    <div class="card">
+      <h2>💡 Mẹo quy đổi nhanh</h2>
+      <div class="tip-box">
+        🍗 100g thịt nạc (ức gà/bò/cá) ≈ 20-25g protein<br>
+        🥚 1 quả trứng ≈ 6-7g protein<br>
+        💪 1 muỗng whey ≈ 24-25g protein<br>
+        🥛 1 hũ sữa chua Hy Lạp ≈ 10g protein<br><br>
+        Chia đều ~25-30g protein cho mỗi bữa (4 bữa/ngày) sẽ dễ đạt mục tiêu hơn là dồn vào 1-2 bữa.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SỐ ĐO CƠ THỂ -->
+  <section class="tabview" id="tab-body">
+    <div class="card">
+      <h2>📏 Ghi số đo mới</h2>
+      <div class="measure-grid">
+        <div>
+          <label>Ngày đo</label>
+          <input type="date" id="mDate">
+        </div>
+        <div>
+          <label>Cân nặng (kg)</label>
+          <input type="number" step="0.1" id="mWeight" placeholder="51.1">
+        </div>
+        <div>
+          <label>Vòng 1 (cm)</label>
+          <input type="number" step="0.5" id="mV1" placeholder="Ngực">
+        </div>
+        <div>
+          <label>Vòng 2 (cm)</label>
+          <input type="number" step="0.5" id="mV2" placeholder="Eo">
+        </div>
+        <div>
+          <label>Vòng 3 (cm)</label>
+          <input type="number" step="0.5" id="mV3" placeholder="Mông">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveMeasurement()">💾 Lưu số đo</button>
+    </div>
+
+    <div class="card">
+      <h2>📈 Xu hướng gần nhất</h2>
+      <div class="trend-cards" id="trendCards"></div>
+      <div class="chart-wrap" id="bodyChart"></div>
+    </div>
+
+    <div class="card">
+      <h2>🗓️ Lịch sử theo tháng</h2>
+      <div class="month-select-row">
+        <select id="bodyMonthSelect" onchange="renderBodyHistory()" style="flex:1"></select>
+      </div>
+      <div id="bodyHistoryList"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" data-tab="tab-input" onclick="switchTab('tab-input')">
+    <span class="ic">📝</span><span class="lb">Nhập liệu</span>
+  </button>
+  <button class="nav-btn" data-tab="tab-month" onclick="switchTab('tab-month')">
+    <span class="ic">📊</span><span class="lb">Tổng hợp</span>
+  </button>
+  <button class="nav-btn" data-tab="tab-advice" onclick="switchTab('tab-advice')">
+    <span class="ic">🍽️</span><span class="lb">Gợi ý</span>
+  </button>
+  <button class="nav-btn" data-tab="tab-body" onclick="switchTab('tab-body')">
+    <span class="ic">📏</span><span class="lb">Số đo</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= CONFIG ================= */
+const TARGET = { kcal:1500, protein:113, carb:150, fat:50 };
+
+/* ================= FOOD DATABASE (from File_Tracking_helathy_Food.xlsx) ================= */
+const FOOD_DB = [
+ {cat:'D',name:'Dầu oliu',p:0,c:0,f:100,kcal:900,base:100,unit:'ml'},
+ {cat:'H',name:'Hạt lạc/đậu',p:27.5,c:15.5,f:44.5,kcal:573,base:100,unit:'g'},
+ {cat:'H',name:'Hạnh nhân',p:21.2,c:21.6,f:49.9,kcal:579,base:100,unit:'g'},
+ {cat:'H',name:'Hạt điều khô, chiên dầu',p:18.3,c:16.4,f:49.3,kcal:583,base:100,unit:'g'},
+ {cat:'H',name:'Quả óc chó',p:15.2,c:13.7,f:65.2,kcal:654,base:100,unit:'g'},
+ {cat:'NC',name:'Yến mạch',p:12.5,c:67.5,f:7.5,kcal:387.5,base:100,unit:'g'},
+ {cat:'NC',name:'Mỳ sợi',p:11,c:74.2,f:0.9,kcal:349,base:100,unit:'g'},
+ {cat:'NC',name:'Gạo nếp cái',p:8.6,c:74.5,f:1.5,kcal:344,base:100,unit:'g'},
+ {cat:'NC',name:'Gạo trắng',p:7.9,c:75.9,f:1,kcal:344,base:100,unit:'g'},
+ {cat:'NC',name:'Bánh mỳ',p:7.9,c:52.6,f:0.8,kcal:249,base:100,unit:'g'},
+ {cat:'NC',name:'Gạo lứt',p:7.5,c:72.8,f:2.7,kcal:345,base:100,unit:'g'},
+ {cat:'NC',name:'Ngô',p:4.1,c:39.6,f:2.3,kcal:196,base:100,unit:'g'},
+ {cat:'NC',name:'Bánh phở',p:3.2,c:31.7,f:0.4,kcal:143,base:100,unit:'g'},
+ {cat:'NC',name:'Khoai tây',p:2,c:20.9,f:0.1,kcal:93,base:100,unit:'g'},
+ {cat:'NC',name:'Khoai sọ',p:1.8,c:26.5,f:0.1,kcal:114,base:100,unit:'g'},
+ {cat:'NC',name:'Bún',p:1.7,c:25.7,f:0,kcal:110,base:100,unit:'g'},
+ {cat:'NC',name:'Khoai môn',p:1.5,c:25.2,f:0.2,kcal:109,base:100,unit:'g'},
+ {cat:'NC',name:'Khoai lang',p:0.8,c:28.5,f:0.2,kcal:119,base:100,unit:'g'},
+ {cat:'NC',name:'Miến dong',p:0.6,c:82.2,f:0.1,kcal:332,base:100,unit:'g'},
+ {cat:'R',name:'Quả bơ',p:2,c:9,f:15,kcal:179,base:100,unit:'g'},
+ {cat:'R',name:'Đậu đũa',p:6,c:7.9,f:0.4,kcal:59,base:100,unit:'g'},
+ {cat:'R',name:'Rau ngót',p:5.3,c:3.4,f:0,kcal:35,base:100,unit:'g'},
+ {cat:'R',name:'Đậu cô ve',p:5,c:13.3,f:0,kcal:73,base:100,unit:'g'},
+ {cat:'R',name:'Rau muống',p:3.2,c:2.1,f:0.4,kcal:25,base:100,unit:'g'},
+ {cat:'R',name:'Bông cải xanh',p:3,c:7,f:0,kcal:40,base:100,unit:'g'},
+ {cat:'R',name:'Cải bó xôi',p:2.9,c:3.6,f:0.4,kcal:23,base:100,unit:'g'},
+ {cat:'R',name:'Cải soong',p:2.1,c:1.3,f:0.1,kcal:15,base:100,unit:'g'},
+ {cat:'R',name:'Hành tây',p:1.8,c:8.2,f:0.1,kcal:41,base:100,unit:'g'},
+ {cat:'R',name:'Cải bắp',p:1.8,c:5.3,f:0.1,kcal:29,base:100,unit:'g'},
+ {cat:'R',name:'Măng',p:1.7,c:1.4,f:0.3,kcal:15,base:100,unit:'g'},
+ {cat:'R',name:'Rau cải cúc',p:1.6,c:1.9,f:0,kcal:14,base:100,unit:'g'},
+ {cat:'R',name:'Cà rốt',p:1.5,c:7.8,f:0.2,kcal:39,base:100,unit:'g'},
+ {cat:'R',name:'Cải thìa',p:1.4,c:2.4,f:0.2,kcal:17,base:100,unit:'g'},
+ {cat:'R',name:'Cà tím',p:1,c:4.5,f:0,kcal:22,base:100,unit:'g'},
+ {cat:'R',name:'Ớt chuông',p:0.9,c:5.2,f:0.2,kcal:26.2,base:100,unit:'g'},
+ {cat:'R',name:'Mướp',p:0.9,c:2.8,f:0.2,kcal:17,base:100,unit:'g'},
+ {cat:'R',name:'Mướp đắng',p:0.9,c:2.8,f:0.2,kcal:16,base:100,unit:'g'},
+ {cat:'R',name:'Cà chua',p:0.6,c:4,f:0.2,kcal:20,base:100,unit:'g'},
+ {cat:'R',name:'Bầu',p:0.6,c:2.9,f:0,kcal:14,base:100,unit:'g'},
+ {cat:'R',name:'Bí đao',p:0.6,c:2.4,f:0,kcal:12,base:100,unit:'g'},
+ {cat:'R',name:'Bí ngô',p:0.3,c:6.1,f:0.1,kcal:27,base:100,unit:'g'},
+ {cat:'T',name:'Thịt ức gà',p:31,c:0,f:3.6,kcal:165,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bò mông',p:28,c:0,f:7,kcal:182,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bò thăn bụng',p:28,c:0,f:8,kcal:192,base:100,unit:'g'},
+ {cat:'T',name:'Thị bò vai nạc',p:25,c:0,f:20,kcal:277,base:100,unit:'g'},
+ {cat:'T',name:'Thịt đùi gà',p:24,c:0,f:8,kcal:177,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bò lưng nạc',p:23.1,c:0,f:3.9,kcal:127,base:100,unit:'g'},
+ {cat:'T',name:'Thị bò sườn non',p:23,c:0,f:29,kcal:355,base:100,unit:'g'},
+ {cat:'T',name:'Thịt lợn vai',p:23,c:0,f:19,kcal:269,base:100,unit:'g'},
+ {cat:'T',name:'Cá hồi',p:22,c:0,f:5.3,kcal:136,base:100,unit:'g'},
+ {cat:'T',name:'Cá cam',p:21.4,c:0.3,f:17.6,kcal:257,base:100,unit:'g'},
+ {cat:'T',name:'Cá bè cam',p:21.4,c:0,f:17.6,kcal:257,base:100,unit:'g'},
+ {cat:'T',name:'Mề gà',p:21.3,c:0.6,f:1.3,kcal:99,base:100,unit:'g'},
+ {cat:'T',name:'Cá ngừ',p:21,c:0,f:0.3,kcal:87,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bò',p:21,c:0,f:3.8,kcal:118,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bò bít tết',p:21,c:0,f:5,kcal:134,base:100,unit:'g'},
+ {cat:'T',name:'Thịt dê nạc',p:20.7,c:0,f:4.3,kcal:122,base:100,unit:'g'},
+ {cat:'T',name:'Cá nục',p:20.2,c:0,f:3.3,kcal:111,base:100,unit:'g'},
+ {cat:'T',name:'Thịt gà tây',p:20.1,c:0,f:15.3,kcal:218,base:100,unit:'g'},
+ {cat:'T',name:'Cá thu đao',p:20,c:0,f:8.4,kcal:156,base:100,unit:'g'},
+ {cat:'T',name:'Lươn',p:20,c:0,f:1.5,kcal:94,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bê nạc',p:20,c:0,f:0.5,kcal:85,base:100,unit:'g'},
+ {cat:'T',name:'Cá bạc má',p:19.8,c:0,f:2.5,kcal:102,base:100,unit:'g'},
+ {cat:'T',name:'Cá diêu hồng',p:19.7,c:0,f:2.3,kcal:100,base:100,unit:'g'},
+ {cat:'T',name:'Thịt bê mỡ',p:19,c:0,f:7.5,kcal:144,base:100,unit:'g'},
+ {cat:'T',name:'Thịt lợn nạc',p:19,c:0,f:7,kcal:139,base:100,unit:'g'},
+ {cat:'T',name:'Tôm đồng',p:18.4,c:0,f:1.8,kcal:90,base:100,unit:'g'},
+ {cat:'T',name:'Cá quả/cá lóc',p:18.2,c:0,f:2.7,kcal:97,base:100,unit:'g'},
+ {cat:'T',name:'Cá thu',p:18.2,c:0,f:10.3,kcal:166,base:100,unit:'g'},
+ {cat:'T',name:'Thịt sườn lợn',p:17.9,c:0,f:12.8,kcal:187,base:100,unit:'g'},
+ {cat:'T',name:'Thịt vịt',p:17.8,c:0,f:21.8,kcal:267,base:100,unit:'g'},
+ {cat:'T',name:'Cá trích',p:17.7,c:0,f:10.6,kcal:166,base:100,unit:'g'},
+ {cat:'T',name:'Tôm biển',p:17.6,c:0.9,f:0.9,kcal:82,base:100,unit:'g'},
+ {cat:'T',name:'Cua bể',p:17.5,c:7,f:0.6,kcal:103,base:100,unit:'g'},
+ {cat:'T',name:'Cá mòi',p:17.5,c:0,f:6,kcal:124,base:100,unit:'g'},
+ {cat:'T',name:'Cá thờn bơn',p:17.4,c:0,f:0.4,kcal:83,base:100,unit:'g'},
+ {cat:'T',name:'Cá trắm cỏ',p:17,c:0,f:2.6,kcal:91,base:100,unit:'g'},
+ {cat:'T',name:'Thịt lợn ba chỉ',p:16.5,c:0,f:21.5,kcal:260,base:100,unit:'g'},
+ {cat:'T',name:'Thịt cừu nạc',p:16.4,c:0,f:17,kcal:219,base:100,unit:'g'},
+ {cat:'T',name:'Mực',p:16.3,c:0,f:0.9,kcal:73,base:100,unit:'g'},
+ {cat:'T',name:'Chân giò lợn',p:15.7,c:0,f:18.6,kcal:230,base:100,unit:'g'},
+ {cat:'T',name:'Thịt ngỗng',p:14,c:0,f:39.2,kcal:409,base:100,unit:'g'},
+ {cat:'T',name:'Cua đồng',p:12.3,c:2,f:3.3,kcal:87,base:100,unit:'g'},
+ {cat:'T',name:'Cua ghẹ',p:11.9,c:0,f:0.7,kcal:54,base:100,unit:'g'},
+ {cat:'T',name:'Cá basa',p:9.7,c:0,f:0.8,kcal:46,base:100,unit:'g'},
+ {cat:'T',name:'Trứng gà',p:7.4,c:0.25,f:5.8,kcal:83,base:1,unit:'quả'},
+ {cat:'W',name:'Sữa tươi',p:3.1,c:4.1,f:3.6,kcal:61.2,base:100,unit:'ml'},
+ {cat:'W',name:'Whey Protein',p:24,c:3,f:2,kcal:130,base:1,unit:'Scoop'},
+ {cat:'W',name:'Sữa chua (hũ)',p:4,c:16,f:3,kcal:107,base:1,unit:'hũ'},
+];
+const CAT_LABEL = {D:'Dầu ăn',H:'Hạt/béo tốt',NC:'Tinh bột',R:'Rau củ',T:'Đạm (thịt/cá/hải sản)',W:'Sữa & Whey'};
+
+/* ================= STORAGE ================= */
+const LS_LOGS = 'ht_daily_logs';
+const LS_BODY = 'ht_body_measure';
+function loadLogs(){ try{return JSON.parse(localStorage.getItem(LS_LOGS))||{};}catch(e){return {};} }
+function saveLogs(d){ localStorage.setItem(LS_LOGS, JSON.stringify(d)); }
+function loadBody(){ try{return JSON.parse(localStorage.getItem(LS_BODY))||[];}catch(e){return [];} }
+function saveBody(d){ localStorage.setItem(LS_BODY, JSON.stringify(d)); }
+
+let logs = loadLogs();
+let bodyData = loadBody();
+
+/* ================= UTIL ================= */
+function todayStr(d=new Date()){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtVN(dateStr){
+  const [y,m,d]=dateStr.split('-');
+  return `${d}/${m}/${y}`;
+}
+function round1(n){ return Math.round(n*10)/10; }
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ================= TAB NAV ================= */
+function switchTab(id){
+  document.querySelectorAll('.tabview').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  if(id==='tab-month') renderMonth();
+  if(id==='tab-body'){ renderBody(); }
+}
+
+/* ================= TAB 1: INPUT ================= */
+let currentDate = todayStr();
+
+function initFoodSelect(){
+  const sel = document.getElementById('foodSelect');
+  const groups = {};
+  FOOD_DB.forEach((f,i)=>{ (groups[f.cat]=groups[f.cat]||[]).push(i); });
+  Object.keys(CAT_LABEL).forEach(cat=>{
+    if(!groups[cat]) return;
+    const og = document.createElement('optgroup');
+    og.label = CAT_LABEL[cat];
+    groups[cat].forEach(i=>{
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = FOOD_DB[i].name;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+  updateFoodPreview();
+}
+function updateFoodPreview(){
+  const idx = document.getElementById('foodSelect').value;
+  const f = FOOD_DB[idx];
+  document.getElementById('foodUnit').textContent = f.unit;
+  document.getElementById('foodQty').value = f.base;
+  const preview = document.getElementById('foodPreview');
+  preview.textContent = `Mỗi ${f.base}${f.unit}: ${f.kcal} kcal · Đạm ${f.p}g · Carb ${f.c}g · Béo ${f.f}g`;
+}
+function addFoodEntry(){
+  const idx = document.getElementById('foodSelect').value;
+  const qty = parseFloat(document.getElementById('foodQty').value);
+  if(!qty || qty<=0){ toast('Nhập khối lượng hợp lệ'); return; }
+  const f = FOOD_DB[idx];
+  const factor = qty / f.base;
+  const entry = {
+    name:f.name, qty, unit:f.unit,
+    p:round1(f.p*factor), c:round1(f.c*factor), fat:round1(f.f*factor), kcal:round1(f.kcal*factor)
+  };
+  if(!logs[currentDate]) logs[currentDate]=[];
+  logs[currentDate].push(entry);
+  saveLogs(logs);
+  toast(`Đã thêm ${f.name}`);
+  renderDay();
+}
+function deleteEntry(i){
+  logs[currentDate].splice(i,1);
+  if(logs[currentDate].length===0) delete logs[currentDate];
+  saveLogs(logs);
+  renderDay();
+}
+function shiftDate(delta){
+  const d = new Date(currentDate);
+  d.setDate(d.getDate()+delta);
+  currentDate = todayStr(d);
+  document.getElementById('logDate').value = currentDate;
+  renderDay();
+}
+function ringSVG(percent, color, size, strokeW, centerText){
+  percent = Math.max(0, Math.min(percent,100));
+  const r = (size-strokeW)/2;
+  const c = 2*Math.PI*r;
+  const off = c*(1-percent/100);
+  return `<svg viewBox="0 0 ${size} ${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#E4F0E8" stroke-width="${strokeW}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"
+      transform="rotate(-90 ${size/2} ${size/2})"/>
+    ${centerText? `<text x="50%" y="52%" text-anchor="middle" class="ring-center-text">${centerText}</text>`:''}
+  </svg>`;
+}
+function renderDay(){
+  document.getElementById('logDate').value = currentDate;
+  const entries = logs[currentDate] || [];
+  const totals = entries.reduce((a,e)=>({p:a.p+e.p,c:a.c+e.c,f:a.fat+e.fat,kcal:a.kcal+e.kcal}),{p:0,c:0,f:0,kcal:0});
+
+  const kcalPct = totals.kcal/TARGET.kcal*100;
+  document.getElementById('kcalRing').innerHTML = ringSVG(kcalPct, kcalPct>100?'var(--coral)':'var(--forest)', 104, 11);
+  document.getElementById('kcalNum').innerHTML = `${Math.round(totals.kcal)}<span>/${TARGET.kcal} kcal</span>`;
+  const remain = TARGET.kcal - totals.kcal;
+  const statusEl = document.getElementById('kcalStatus');
+  if(remain>=0){ statusEl.textContent = `Còn lại ${Math.round(remain)} kcal`; statusEl.className='status ok'; }
+  else{ statusEl.textContent = `Vượt ${Math.round(-remain)} kcal`; statusEl.className='status over'; }
+
+  const bars = [
+    {label:'Đạm (Protein)', val:totals.p, target:TARGET.protein, cls:'protein'},
+    {label:'Tinh bột (Carb)', val:totals.c, target:TARGET.carb, cls:'carb'},
+    {label:'Chất béo (Fat)', val:totals.f, target:TARGET.fat, cls:'fat'},
+  ];
+  document.getElementById('macroBars').innerHTML = bars.map(b=>`
+    <div class="macro-bar-row">
+      <div class="mb-top"><span class="mname">${b.label}</span><span class="mval">${round1(b.val)} / ${b.target} g</span></div>
+      <div class="bar-track"><div class="bar-fill ${b.cls}" style="width:${Math.min(100,b.val/b.target*100)}%"></div></div>
+    </div>`).join('');
+
+  const mealListEl = document.getElementById('mealList');
+  if(entries.length===0){
+    mealListEl.innerHTML = `<div class="empty-state">Chưa có món ăn nào. Thêm món đầu tiên ở trên 👆</div>`;
+  } else {
+    mealListEl.innerHTML = entries.map((e,i)=>`
+      <div class="meal-item">
+        <div>
+          <div class="name">${e.name} <span style="color:var(--ink-soft); font-weight:500;">· ${e.qty}${e.unit}</span></div>
+          <div class="macro">Đạm ${e.p}g · Carb ${e.c}g · Béo ${e.fat}g</div>
+        </div>
+        <div style="display:flex; align-items:center;">
+          <div class="kcal">${Math.round(e.kcal)} kcal</div>
+          <button class="del-btn" onclick="deleteEntry(${i})">✕</button>
+        </div>
+      </div>`).join('');
+  }
+}
+
+/* ================= TAB 2: MONTH SUMMARY ================= */
+let currentMonth = todayStr().slice(0,7); // YYYY-MM
+
+function initMonthSelect(){
+  const sel = document.getElementById('monthSelect');
+  const months = new Set(Object.keys(logs).map(d=>d.slice(0,7)));
+  months.add(currentMonth);
+  [...months].sort().reverse().forEach(m=>{
+    const opt = document.createElement('option');
+    opt.value = m; opt.textContent = monthLabel(m);
+    sel.appendChild(opt);
+  });
+  sel.value = currentMonth;
+}
+function monthLabel(m){
+  const [y,mo]=m.split('-');
+  return `Tháng ${parseInt(mo)}/${y}`;
+}
+function shiftMonth(delta){
+  const [y,m] = currentMonth.split('-').map(Number);
+  const d = new Date(y, m-1+delta, 1);
+  currentMonth = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  const sel = document.getElementById('monthSelect');
+  if(![...sel.options].some(o=>o.value===currentMonth)){
+    const opt = document.createElement('option');
+    opt.value=currentMonth; opt.textContent=monthLabel(currentMonth);
+    sel.appendChild(opt);
+  }
+  sel.value = currentMonth;
+  renderMonth();
+}
+function renderMonth(){
+  currentMonth = document.getElementById('monthSelect').value || currentMonth;
+  const [y,m] = currentMonth.split('-').map(Number);
+  const daysInMonth = new Date(y,m,0).getDate();
+  const rows = [];
+  let sumKcal=0, daysLogged=0, onTarget=0;
+  for(let d=1; d<=daysInMonth; d++){
+    const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const entries = logs[dateStr];
+    if(entries && entries.length){
+      const t = entries.reduce((a,e)=>({p:a.p+e.p,c:a.c+e.c,f:a.fat+e.fat,kcal:a.kcal+e.kcal}),{p:0,c:0,f:0,kcal:0});
+      rows.push({d, dateStr, ...t});
+      sumKcal += t.kcal; daysLogged++;
+      if(Math.abs(t.kcal-TARGET.kcal)<=100) onTarget++;
+    } else {
+      rows.push({d, dateStr, p:0,c:0,f:0,kcal:0, empty:true});
+    }
+  }
+  document.getElementById('avgKcal').textContent = daysLogged? Math.round(sumKcal/daysLogged) : 0;
+  document.getElementById('daysLogged').textContent = daysLogged;
+  document.getElementById('onTargetDays').textContent = onTarget;
+
+  // table (only logged days, most recent first)
+  const tbody = document.querySelector('#monthTable tbody');
+  const loggedRows = rows.filter(r=>!r.empty).sort((a,b)=>b.d-a.d);
+  tbody.innerHTML = loggedRows.length ? loggedRows.map(r=>{
+    const over = r.kcal > TARGET.kcal;
+    return `<tr>
+      <td><span class="day-badge">${r.d}</span></td>
+      <td><span class="kcal-tag ${over?'over':'under'}">${Math.round(r.kcal)}</span></td>
+      <td>${round1(r.p)}g</td>
+      <td>${round1(r.c)}g</td>
+      <td>${round1(r.f)}g</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--ink-soft); padding:16px 0;">Chưa có dữ liệu tháng này</td></tr>`;
+
+  // chart
+  const w = Math.max(340, daysInMonth*22);
+  const h = 140, padB=20, padT=10;
+  const maxVal = Math.max(TARGET.kcal*1.2, ...rows.map(r=>r.kcal));
+  const barW = 14;
+  let bars = '';
+  rows.forEach((r,i)=>{
+    const x = i*(w-20)/daysInMonth + 14;
+    const bh = (r.kcal/maxVal)*(h-padB-padT);
+    const y = h-padB-bh;
+    const over = r.kcal>TARGET.kcal;
+    bars += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${r.empty?'#E4E9E4':(over?'var(--coral)':'var(--forest)')}"/>`;
+    if(r.d%5===0 || r.d===1){
+      bars += `<text x="${x+barW/2}" y="${h-4}" text-anchor="middle" font-size="9" fill="#8B9A92">${r.d}</text>`;
+    }
+  });
+  const targetY = h-padB-(TARGET.kcal/maxVal)*(h-padB-padT);
+  bars += `<line x1="0" y1="${targetY}" x2="${w}" y2="${targetY}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+  bars += `<text x="${w-4}" y="${targetY-4}" text-anchor="end" font-size="9" fill="var(--gold)" font-weight="700">mục tiêu</text>`;
+  document.getElementById('monthChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${bars}</svg>`;
+}
+
+/* ================= TAB 3: ADVICE / MEAL PLANS ================= */
+function foodByName(n){ return FOOD_DB.find(f=>f.name===n); }
+function calcItem(name, qty){
+  const f = foodByName(name);
+  const factor = qty/f.base;
+  return {name, qty, unit:f.unit, p:round1(f.p*factor), c:round1(f.c*factor), fat:round1(f.f*factor), kcal:round1(f.kcal*factor)};
+}
+const MEAL_PLANS = [
+  { label:'Gà & Trứng', icon:'🍗', meals:[
+      {title:'Bữa sáng', items:[['Trứng gà',2],['Yến mạch',40],['Sữa tươi',100]]},
+      {title:'Bữa trưa', items:[['Thịt ức gà',150],['Gạo trắng',100],['Rau muống',150],['Dầu oliu',5]]},
+      {title:'Bữa phụ', items:[['Sữa chua (hũ)',1],['Whey Protein',1]]},
+      {title:'Bữa tối', items:[['Cá hồi',100],['Khoai lang',100],['Cải bó xôi',150]]},
+    ]},
+  { label:'Bò & Tôm', icon:'🐟', meals:[
+      {title:'Bữa sáng', items:[['Trứng gà',2],['Bánh mỳ',50],['Hạnh nhân',10]]},
+      {title:'Bữa trưa', items:[['Thị bò vai nạc',120],['Gạo lứt',100],['Bông cải xanh',150]]},
+      {title:'Bữa phụ', items:[['Whey Protein',1],['Sữa chua (hũ)',1]]},
+      {title:'Bữa tối', items:[['Tôm biển',150],['Khoai lang',100],['Cải bó xôi',100],['Dầu oliu',5]]},
+    ]},
+  { label:'Cá ngừ & Tôm', icon:'🦐', meals:[
+      {title:'Bữa sáng', items:[['Yến mạch',40],['Trứng gà',2],['Sữa chua (hũ)',1]]},
+      {title:'Bữa trưa', items:[['Cá ngừ',150],['Gạo trắng',100],['Cải bó xôi',150],['Hạnh nhân',10]]},
+      {title:'Bữa phụ', items:[['Whey Protein',1],['Sữa tươi',100]]},
+      {title:'Bữa tối', items:[['Tôm biển',120],['Khoai lang',100],['Bông cải xanh',100]]},
+    ]},
+];
+let activePlan = 0;
+function initPlanTabs(){
+  const wrap = document.getElementById('planTabs');
+  wrap.innerHTML = MEAL_PLANS.map((p,i)=>`<button class="plan-tab-btn ${i===0?'active':''}" onclick="selectPlan(${i})">${p.icon} ${p.label}</button>`).join('');
+  renderPlan();
+}
+function selectPlan(i){
+  activePlan = i;
+  document.querySelectorAll('.plan-tab-btn').forEach((b,idx)=>b.classList.toggle('active', idx===i));
+  renderPlan();
+}
+function renderPlan(){
+  const plan = MEAL_PLANS[activePlan];
+  let totalP=0, totalC=0, totalF=0, totalKcal=0;
+  const html = plan.meals.map(meal=>{
+    const items = meal.items.map(([name,qty])=>calcItem(name,qty));
+    items.forEach(it=>{ totalP+=it.p; totalC+=it.c; totalF+=it.fat; totalKcal+=it.kcal; });
+    return `<div class="meal-block">
+      <div class="mb-title">🍴 ${meal.title}</div>
+      <ul>${items.map(it=>`<li><span>${it.name} (${it.qty}${it.unit})</span><span>${Math.round(it.kcal)} kcal</span></li>`).join('')}</ul>
+    </div>`;
+  }).join('');
+  document.getElementById('planContent').innerHTML = html + `
+    <div class="plan-total-row">
+      <div style="font-size:12px; color:var(--ink-soft);">Tổng: Đạm ${round1(totalP)}g · Carb ${round1(totalC)}g · Béo ${round1(totalF)}g</div>
+      <div class="t-kcal">${Math.round(totalKcal)} kcal</div>
+    </div>`;
+}
+
+/* ================= TAB 4: BODY MEASUREMENTS ================= */
+function saveMeasurement(){
+  const date = document.getElementById('mDate').value || todayStr();
+  const w = parseFloat(document.getElementById('mWeight').value);
+  const v1 = parseFloat(document.getElementById('mV1').value);
+  const v2 = parseFloat(document.getElementById('mV2').value);
+  const v3 = parseFloat(document.getElementById('mV3').value);
+  if(!w && !v1 && !v2 && !v3){ toast('Nhập ít nhất 1 số đo'); return; }
+  const existingIdx = bodyData.findIndex(r=>r.date===date);
+  const record = {date, w:w||null, v1:v1||null, v2:v2||null, v3:v3||null};
+  if(existingIdx>=0) bodyData[existingIdx] = record; else bodyData.push(record);
+  bodyData.sort((a,b)=>a.date.localeCompare(b.date));
+  saveBody(bodyData);
+  toast('Đã lưu số đo');
+  ['mWeight','mV1','mV2','mV3'].forEach(id=>document.getElementById(id).value='');
+  renderBody();
+}
+function deleteMeasurement(date){
+  bodyData = bodyData.filter(r=>r.date!==date);
+  saveBody(bodyData);
+  renderBody();
+}
+function editMeasurement(date){
+  const r = bodyData.find(x=>x.date===date);
+  document.getElementById('mDate').value = r.date;
+  document.getElementById('mWeight').value = r.w||'';
+  document.getElementById('mV1').value = r.v1||'';
+  document.getElementById('mV2').value = r.v2||'';
+  document.getElementById('mV3').value = r.v3||'';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function initBodyMonthSelect(){
+  const sel = document.getElementById('bodyMonthSelect');
+  sel.innerHTML='';
+  const months = new Set(bodyData.map(r=>r.date.slice(0,7)));
+  months.add(todayStr().slice(0,7));
+  [...months].sort().reverse().forEach(m=>{
+    const opt = document.createElement('option'); opt.value=m; opt.textContent=monthLabel(m);
+    sel.appendChild(opt);
+  });
+}
+function renderBodyHistory(){
+  const m = document.getElementById('bodyMonthSelect').value;
+  const list = bodyData.filter(r=>r.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
+  const el = document.getElementById('bodyHistoryList');
+  el.innerHTML = list.length ? list.map(r=>`
+    <div class="record-item">
+      <div class="rleft">
+        <div class="rdate">${fmtVN(r.date)}</div>
+        <div class="rvals">${r.w?`⚖️ ${r.w}kg `:''}${r.v1?`· V1 ${r.v1}cm `:''}${r.v2?`· V2 ${r.v2}cm `:''}${r.v3?`· V3 ${r.v3}cm`:''}</div>
+      </div>
+      <div class="ractions">
+        <button onclick="editMeasurement('${r.date}')">✎</button>
+        <button class="del" onclick="deleteMeasurement('${r.date}')">✕</button>
+      </div>
+    </div>`).join('') : `<div class="empty-state">Chưa có số đo trong tháng này</div>`;
+}
+function renderBody(){
+  initBodyMonthSelect();
+  document.getElementById('bodyMonthSelect').value = todayStr().slice(0,7);
+  renderBodyHistory();
+
+  const sorted = [...bodyData].sort((a,b)=>a.date.localeCompare(b.date));
+  const latest = sorted[sorted.length-1];
+  const prev = sorted[sorted.length-2];
+  const metrics = [
+    {key:'w', label:'Cân nặng', unit:'kg'},
+    {key:'v1', label:'Vòng 1', unit:'cm'},
+    {key:'v2', label:'Vòng 2', unit:'cm'},
+    {key:'v3', label:'Vòng 3', unit:'cm'},
+  ];
+  const trendEl = document.getElementById('trendCards');
+  if(!latest){
+    trendEl.innerHTML = `<div class="empty-state" style="flex:1">Chưa có số đo nào. Hãy nhập số đo đầu tiên!</div>`;
+  } else {
+    trendEl.innerHTML = metrics.map(m=>{
+      const v = latest[m.key];
+      let deltaHtml = '';
+      if(v!=null && prev && prev[m.key]!=null){
+        const d = round1(v-prev[m.key]);
+        if(d!==0) deltaHtml = `<div class="delta ${d<0?'down':'up'}">${d>0?'+':''}${d}</div>`;
+      }
+      return `<div class="trend-card"><div class="n">${v!=null?v:'--'}</div><div class="l">${m.label} (${m.unit})</div>${deltaHtml}</div>`;
+    }).join('');
+    if(latest.w) document.getElementById('hdrWeight').textContent = latest.w + ' kg';
+  }
+
+  // simple weight trend line chart
+  const withWeight = sorted.filter(r=>r.w!=null);
+  const chartEl = document.getElementById('bodyChart');
+  if(withWeight.length<2){
+    chartEl.innerHTML = `<div class="empty-state">Cần ít nhất 2 lần đo cân nặng để hiển thị biểu đồ xu hướng</div>`;
+  } else {
+    const w=320, h=120, pad=18;
+    const vals = withWeight.map(r=>r.w);
+    const min = Math.min(...vals)-0.5, max = Math.max(...vals)+0.5;
+    const pts = withWeight.map((r,i)=>{
+      const x = pad + i*(w-pad*2)/(withWeight.length-1);
+      const y = h-pad - ((r.w-min)/(max-min))*(h-pad*2);
+      return [x,y];
+    });
+    const path = pts.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const dots = pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--forest)"/>`).join('');
+    chartEl.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+      <path d="${path}" fill="none" stroke="var(--forest)" stroke-width="2"/>
+      ${dots}
+    </svg>`;
+  }
+}
+
+/* ================= INIT ================= */
+window.onload = function(){
+  document.getElementById('mDate').value = todayStr();
+  initFoodSelect();
+  initMonthSelect();
+  initPlanTabs();
+  renderDay();
+  renderBody();
+};
+</script>
+</body>
+</html>
