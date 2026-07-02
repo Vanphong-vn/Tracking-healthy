@@ -125,6 +125,41 @@ select:focus, input:focus{outline:2px solid var(--sage);}
 .btn-ghost{background:var(--sage-light); color:var(--forest);}
 .food-preview{font-size:12px; color:var(--ink-soft); margin:-2px 0 10px; min-height:16px;}
 
+.search-input{margin-bottom:10px;}
+.cat-filter{display:flex; gap:6px; overflow-x:auto; margin-bottom:10px; padding-bottom:2px;}
+.chip{
+  flex:none; padding:7px 13px; border-radius:20px; border:1px solid var(--line); background:#fafcfa;
+  font-size:12px; font-weight:600; color:var(--ink-soft); cursor:pointer; white-space:nowrap;
+}
+.chip.active{background:var(--forest); color:#fff; border-color:var(--forest);}
+.food-list{
+  max-height:220px; overflow-y:auto; border:1px solid var(--line); border-radius:14px;
+  margin-bottom:10px; background:#fafcfa;
+}
+.food-row{
+  display:flex; justify-content:space-between; align-items:center; padding:11px 13px;
+  border-bottom:1px solid var(--line); cursor:pointer;
+}
+.food-row:last-child{border-bottom:none;}
+.food-row:active{background:var(--sage-light);}
+.food-row.selected{background:var(--sage-light); border-left:3px solid var(--forest);}
+.food-row .fr-name{font-size:13px; font-weight:600;}
+.food-row .fr-meta{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+.food-row .fr-cat{
+  font-size:9.5px; font-weight:700; color:var(--forest); background:var(--sage-light);
+  border-radius:6px; padding:3px 6px; flex:none; margin-left:8px;
+}
+.food-row.selected .fr-cat{background:var(--forest); color:#fff;}
+.selected-food-box{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  background:var(--sage-light); border-radius:14px; padding:10px 12px; margin-bottom:10px;
+}
+.selected-food-box .sf-info{flex:1; min-width:0;}
+.selected-food-box .sf-name{font-size:13.5px; font-weight:700; color:var(--forest); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.selected-food-box .sf-meta{font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+.selected-food-box .qty-wrap{width:96px; flex:none;}
+.selected-food-box input[type=number]{background:#fff;}
+
 .meal-item{
   display:flex; justify-content:space-between; align-items:center;
   padding:10px 0; border-bottom:1px solid var(--line);
@@ -190,6 +225,7 @@ table.month-table tr:last-child td{border-bottom:none;}
   font-size:12.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; white-space:nowrap;
 }
 .plan-tab-btn.active{background:var(--forest); color:#fff; border-color:var(--forest);}
+.plan-subtitle{font-size:12.5px; font-weight:700; color:var(--forest); margin-bottom:10px;}
 .meal-block{margin-bottom:12px;}
 .meal-block .mb-title{font-size:12.5px; font-weight:700; color:var(--forest); margin-bottom:6px; display:flex; align-items:center; gap:5px;}
 .meal-block ul{list-style:none; margin:0; padding:0;}
@@ -301,17 +337,20 @@ table.month-table tr:last-child td{border-bottom:none;}
 
     <div class="card">
       <h2>➕ Thêm món ăn</h2>
-      <div class="form-row">
-        <select id="foodSelect" onchange="updateFoodPreview()"></select>
-      </div>
-      <div class="form-row">
+      <input type="text" id="foodSearch" class="search-input" placeholder="🔍 Tìm món ăn (vd: ức gà, khoai lang...)" oninput="filterFoods()">
+      <div class="cat-filter" id="catFilter"></div>
+      <div class="food-list" id="foodList"></div>
+      <div class="selected-food-box" id="selectedFoodBox">
+        <div class="sf-info">
+          <div class="sf-name" id="sfName">Chưa chọn món</div>
+          <div class="sf-meta" id="sfMeta">Chạm vào 1 món ở trên để chọn</div>
+        </div>
         <div class="qty-wrap">
-          <input type="number" id="foodQty" placeholder="Khối lượng" value="100">
+          <input type="number" id="foodQty" value="100">
           <span class="unit" id="foodUnit">g</span>
         </div>
-        <button class="btn btn-primary" style="flex:1" onclick="addFoodEntry()">Thêm vào bữa</button>
       </div>
-      <div class="food-preview" id="foodPreview"></div>
+      <button class="btn btn-primary" onclick="addFoodEntry()">Thêm vào bữa</button>
     </div>
 
     <div class="card">
@@ -361,7 +400,7 @@ table.month-table tr:last-child td{border-bottom:none;}
     </div>
 
     <div class="card">
-      <h2>🍱 Thực đơn mẫu 1 ngày (~1500 kcal)</h2>
+      <h2>🍱 Thực đơn mẫu 5 ngày/tuần (~1500 kcal)</h2>
       <div class="plan-tabs" id="planTabs"></div>
       <div id="planContent"></div>
     </div>
@@ -579,36 +618,57 @@ function switchTab(id){
 /* ================= TAB 1: INPUT ================= */
 let currentDate = todayStr();
 
+let selectedFoodIdx = null;
+let activeCat = 'ALL';
+
 function initFoodSelect(){
-  const sel = document.getElementById('foodSelect');
-  const groups = {};
-  FOOD_DB.forEach((f,i)=>{ (groups[f.cat]=groups[f.cat]||[]).push(i); });
-  Object.keys(CAT_LABEL).forEach(cat=>{
-    if(!groups[cat]) return;
-    const og = document.createElement('optgroup');
-    og.label = CAT_LABEL[cat];
-    groups[cat].forEach(i=>{
-      const opt = document.createElement('option');
-      opt.value = i; opt.textContent = FOOD_DB[i].name;
-      og.appendChild(opt);
-    });
-    sel.appendChild(og);
-  });
-  updateFoodPreview();
+  renderCatFilter();
+  filterFoods();
 }
-function updateFoodPreview(){
-  const idx = document.getElementById('foodSelect').value;
+function renderCatFilter(){
+  const cats = [{key:'ALL',label:'Tất cả'}, ...Object.keys(CAT_LABEL).map(k=>({key:k,label:CAT_LABEL[k]}))];
+  document.getElementById('catFilter').innerHTML = cats.map(c=>
+    `<button class="chip ${c.key===activeCat?'active':''}" onclick="setCat('${c.key}')">${c.label}</button>`
+  ).join('');
+}
+function setCat(key){
+  activeCat = key;
+  renderCatFilter();
+  filterFoods();
+}
+function filterFoods(){
+  const term = (document.getElementById('foodSearch').value||'').trim().toLowerCase();
+  let list = FOOD_DB.map((f,i)=>({...f, idx:i}));
+  if(activeCat!=='ALL') list = list.filter(f=>f.cat===activeCat);
+  if(term) list = list.filter(f=>f.name.toLowerCase().includes(term));
+  const el = document.getElementById('foodList');
+  if(list.length===0){
+    el.innerHTML = `<div class="empty-state">Không tìm thấy món ăn phù hợp</div>`;
+    return;
+  }
+  el.innerHTML = list.map(f=>`
+    <div class="food-row ${selectedFoodIdx===f.idx?'selected':''}" onclick="selectFood(${f.idx})">
+      <div>
+        <div class="fr-name">${f.name}</div>
+        <div class="fr-meta">${f.kcal} kcal /${f.base}${f.unit} · Đạm ${f.p}g · Carb ${f.c}g · Béo ${f.f}g</div>
+      </div>
+      <div class="fr-cat">${f.cat}</div>
+    </div>`).join('');
+}
+function selectFood(idx){
+  selectedFoodIdx = idx;
   const f = FOOD_DB[idx];
-  document.getElementById('foodUnit').textContent = f.unit;
   document.getElementById('foodQty').value = f.base;
-  const preview = document.getElementById('foodPreview');
-  preview.textContent = `Mỗi ${f.base}${f.unit}: ${f.kcal} kcal · Đạm ${f.p}g · Carb ${f.c}g · Béo ${f.f}g`;
+  document.getElementById('foodUnit').textContent = f.unit;
+  document.getElementById('sfName').textContent = f.name;
+  document.getElementById('sfMeta').textContent = `${f.kcal} kcal · Đạm ${f.p}g · Carb ${f.c}g · Béo ${f.f}g / ${f.base}${f.unit}`;
+  filterFoods();
 }
 function addFoodEntry(){
-  const idx = document.getElementById('foodSelect').value;
+  if(selectedFoodIdx===null){ toast('Hãy chọn 1 món ăn trước'); return; }
   const qty = parseFloat(document.getElementById('foodQty').value);
   if(!qty || qty<=0){ toast('Nhập khối lượng hợp lệ'); return; }
-  const f = FOOD_DB[idx];
+  const f = FOOD_DB[selectedFoodIdx];
   const factor = qty / f.base;
   const entry = {
     name:f.name, qty, unit:f.unit,
@@ -785,29 +845,41 @@ function calcItem(name, qty){
   return {name, qty, unit:f.unit, p:round1(f.p*factor), c:round1(f.c*factor), fat:round1(f.f*factor), kcal:round1(f.kcal*factor)};
 }
 const MEAL_PLANS = [
-  { label:'Gà & Trứng', icon:'🍗', meals:[
+  { day:'Thứ 2', label:'Gà & Trứng', icon:'🍗', meals:[
       {title:'Bữa sáng', items:[['Trứng gà',2],['Yến mạch',40],['Sữa tươi',100]]},
       {title:'Bữa trưa', items:[['Thịt ức gà',150],['Gạo trắng',100],['Rau muống',150],['Dầu oliu',5]]},
       {title:'Bữa phụ', items:[['Sữa chua (hũ)',1],['Whey Protein',1]]},
       {title:'Bữa tối', items:[['Cá hồi',100],['Khoai lang',100],['Cải bó xôi',150]]},
     ]},
-  { label:'Bò & Tôm', icon:'🐟', meals:[
+  { day:'Thứ 3', label:'Bò & Tôm', icon:'🐟', meals:[
       {title:'Bữa sáng', items:[['Trứng gà',2],['Bánh mỳ',50],['Hạnh nhân',10]]},
       {title:'Bữa trưa', items:[['Thị bò vai nạc',120],['Gạo lứt',100],['Bông cải xanh',150]]},
       {title:'Bữa phụ', items:[['Whey Protein',1],['Sữa chua (hũ)',1]]},
       {title:'Bữa tối', items:[['Tôm biển',150],['Khoai lang',100],['Cải bó xôi',100],['Dầu oliu',5]]},
     ]},
-  { label:'Cá ngừ & Tôm', icon:'🦐', meals:[
+  { day:'Thứ 4', label:'Cá ngừ & Tôm', icon:'🦐', meals:[
       {title:'Bữa sáng', items:[['Yến mạch',40],['Trứng gà',2],['Sữa chua (hũ)',1]]},
       {title:'Bữa trưa', items:[['Cá ngừ',150],['Gạo trắng',100],['Cải bó xôi',150],['Hạnh nhân',10]]},
       {title:'Bữa phụ', items:[['Whey Protein',1],['Sữa tươi',100]]},
       {title:'Bữa tối', items:[['Tôm biển',120],['Khoai lang',100],['Bông cải xanh',100]]},
     ]},
+  { day:'Thứ 5', label:'Heo nạc & Cá diêu hồng', icon:'🐖', meals:[
+      {title:'Bữa sáng', items:[['Trứng gà',2],['Bánh mỳ',40],['Sữa chua (hũ)',1]]},
+      {title:'Bữa trưa', items:[['Thịt lợn nạc',150],['Gạo trắng',100],['Cải bắp',150],['Dầu oliu',5]]},
+      {title:'Bữa phụ', items:[['Whey Protein',1],['Sữa tươi',100]]},
+      {title:'Bữa tối', items:[['Cá diêu hồng',150],['Khoai lang',100],['Bông cải xanh',100]]},
+    ]},
+  { day:'Thứ 6', label:'Mực & Cá ngừ', icon:'🦑', meals:[
+      {title:'Bữa sáng', items:[['Yến mạch',40],['Trứng gà',2],['Hạnh nhân',10]]},
+      {title:'Bữa trưa', items:[['Mực',150],['Gạo lứt',100],['Cải bó xôi',150]]},
+      {title:'Bữa phụ', items:[['Sữa chua (hũ)',1],['Whey Protein',1]]},
+      {title:'Bữa tối', items:[['Cá ngừ',120],['Khoai lang',100],['Cà rốt',100],['Dầu oliu',5]]},
+    ]},
 ];
 let activePlan = 0;
 function initPlanTabs(){
   const wrap = document.getElementById('planTabs');
-  wrap.innerHTML = MEAL_PLANS.map((p,i)=>`<button class="plan-tab-btn ${i===0?'active':''}" onclick="selectPlan(${i})">${p.icon} ${p.label}</button>`).join('');
+  wrap.innerHTML = MEAL_PLANS.map((p,i)=>`<button class="plan-tab-btn ${i===0?'active':''}" onclick="selectPlan(${i})">${p.icon} ${p.day}</button>`).join('');
   renderPlan();
 }
 function selectPlan(i){
@@ -826,7 +898,7 @@ function renderPlan(){
       <ul>${items.map(it=>`<li><span>${it.name} (${it.qty}${it.unit})</span><span>${Math.round(it.kcal)} kcal</span></li>`).join('')}</ul>
     </div>`;
   }).join('');
-  document.getElementById('planContent').innerHTML = html + `
+  document.getElementById('planContent').innerHTML = `<div class="plan-subtitle">${plan.icon} ${plan.day} · ${plan.label}</div>` + html + `
     <div class="plan-total-row">
       <div style="font-size:12px; color:var(--ink-soft);">Tổng: Đạm ${round1(totalP)}g · Carb ${round1(totalC)}g · Béo ${round1(totalF)}g</div>
       <div class="t-kcal">${Math.round(totalKcal)} kcal</div>
